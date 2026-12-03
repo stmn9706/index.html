@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF8EE">
+<title>오늘 뭐 먹지? | 메뉴 결정 룰렛</title>
+<style>
+:root{
+  --orange:#FF7A1A; --orange-deep:#E85D04; --orange-soft:#FFE8D2;
+  --cream:#FFF8EE; --white:#FFFDF9; --ink:#2E2118; --muted:#806D5E; --line:#F1E2CF;
+  --shadow:0 20px 50px -20px rgba(160,80,10,.25);
+  --radius:24px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{
+  font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  color:var(--ink); background:var(--cream); min-height:100vh; line-height:1.5;
+  word-break:keep-all; overflow-x:hidden;
+  background-image:radial-gradient(circle at 8% 0%,#FFE3C4 0,transparent 36%),radial-gradient(circle at 100% 30%,#FFEBD0 0,transparent 34%);
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--orange-deep);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 48px}
+
+header{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.1rem}
+.logo span{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#FF9A3C,var(--orange-deep));font-size:1.25rem;box-shadow:0 8px 18px -8px var(--orange-deep)}
+.icon-btn{height:40px;padding:0 14px;border-radius:99px;background:var(--white);border:1px solid var(--line);font-size:.88rem;font-weight:600}
+
+.hero{text-align:center;padding:16px 0 24px}
+.hero h1{font-size:clamp(2rem,6vw,3.25rem);letter-spacing:-.04em;line-height:1.2}
+.hero h1 em{font-style:normal;color:var(--orange-deep)}
+.hero p{color:var(--muted);margin-top:8px}
+
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:28px}
+.chip{padding:9px 16px;border-radius:99px;background:var(--white);border:1px solid var(--line);font-weight:600;font-size:.92rem;transition:transform .15s,background .2s,color .2s}
+.chip:hover{transform:translateY(-2px)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip small{opacity:.6;margin-left:4px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:rgba(255,253,249,.92);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+
+.stage{text-align:center}
+.wheel-box{position:relative;width:100%;max-width:480px;aspect-ratio:1;margin:8px auto 20px}
+#wheel{width:100%;height:100%;display:block;border-radius:50%;filter:drop-shadow(0 18px 24px rgba(140,70,10,.25))}
+.pointer{position:absolute;top:-10px;left:50%;width:40px;height:52px;margin-left:-20px;z-index:3;transform-origin:50% 28%;filter:drop-shadow(0 5px 4px rgba(0,0,0,.25))}
+.hub{position:absolute;inset:0;margin:auto;width:22%;height:22%;border-radius:50%;z-index:2;background:var(--white);border:6px solid var(--orange);font-weight:900;font-size:clamp(.9rem,3.6vw,1.25rem);color:var(--orange-deep);box-shadow:0 8px 20px rgba(0,0,0,.2);transition:transform .15s}
+.hub:hover:not(:disabled){transform:scale(1.07)}
+.spin-btn{width:100%;max-width:360px;padding:17px;border-radius:18px;background:linear-gradient(135deg,#FF9531,var(--orange-deep));color:#fff;font-size:1.15rem;font-weight:800;box-shadow:0 14px 26px -12px var(--orange-deep);transition:transform .15s,opacity .2s}
+.spin-btn:hover:not(:disabled){transform:translateY(-2px)}
+.spin-btn:active:not(:disabled){transform:translateY(1px)}
+.spin-btn:disabled,.hub:disabled{opacity:.6}
+.sub-actions{display:flex;justify-content:center;gap:16px;margin-top:14px;flex-wrap:wrap}
+.link{color:var(--muted);font-size:.9rem;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.status{min-height:1.5em;margin-top:10px;color:var(--muted);font-size:.9rem}
+
+.side{display:grid;gap:20px}
+h2{font-size:1.05rem;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer}
+.switch b{display:block}
+.switch small{color:var(--muted)}
+.switch input{appearance:none;flex:none;width:48px;height:28px;border-radius:99px;background:#E3D5C4;position:relative;cursor:pointer;transition:background .2s}
+.switch input::after{content:"";position:absolute;width:22px;height:22px;top:3px;left:3px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+.switch input:checked{background:var(--orange)}
+.switch input:checked::after{transform:translateX(20px)}
+
+.history{list-style:none;max-height:220px;overflow:auto}
+.history li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.history li:last-child{border:0}
+.history .name{flex:1;font-weight:600}
+.history time{color:var(--muted);font-size:.8rem}
+.empty{color:var(--muted);font-size:.9rem}
+
+form{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:14px}
+input[type=text]{min-width:0;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:16px}
+.add{padding:0 18px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700}
+.menu-list{display:flex;flex-wrap:wrap;gap:6px;max-height:240px;overflow:auto;padding:3px}
+.item{display:inline-flex;align-items:center;border-radius:10px;background:var(--orange-soft);font-size:.86rem;font-weight:600}
+.item button{padding:6px 10px}
+.item.off{background:#EFE9E2;color:#9B8D80}
+.item.off .toggle{text-decoration:line-through}
+.item .del{padding-left:2px;color:var(--orange-deep)}
+.hint{color:var(--muted);font-size:.8rem;margin-bottom:10px}
+
+.overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(46,33,24,.55);backdrop-filter:blur(7px);animation:fade .25s;overflow:auto}
+.result{width:min(100%,420px);background:var(--white);border-radius:30px;padding:32px 24px 24px;text-align:center;animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
+.result .emoji{font-size:5.5rem;line-height:1.2;animation:bounce 1.2s ease .3s 2}
+.badge{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--orange-soft);color:var(--orange-deep);font-size:.82rem;font-weight:800}
+.result h3{font-size:2.1rem;margin:8px 0 4px;letter-spacing:-.03em;overflow-wrap:anywhere}
+.result p{color:var(--muted);margin-bottom:20px}
+.result .spin-btn{max-width:none;padding:14px;font-size:1.05rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ghost{padding:12px;border-radius:14px;border:1px solid var(--line);font-weight:700;font-size:.92rem;text-decoration:none;color:var(--ink);display:block}
+.ghost:hover{background:var(--cream)}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+footer{text-align:center;color:var(--muted);font-size:.82rem;margin-top:32px}
+
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:scale(.7) translateY(30px)}}
+@keyframes bounce{35%{transform:translateY(-12px) rotate(-6deg)}70%{transform:translateY(0) rotate(5deg)}}
+
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){
+  .wrap{padding:0 14px 36px}
+  .card{padding:18px}
+  .chips{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;margin:0 -14px 18px;padding:4px 14px 8px;scrollbar-width:none}
+  .chip{flex:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="app">
+  <header>
+    <div class="logo"><span aria-hidden="true">🍽️</span>오늘 뭐 먹지?</div>
+    <button class="icon-btn" id="soundBtn" aria-pressed="true">🔊 소리 켬</button>
+  </header>
+
+  <section class="hero">
+    <h1>고민은 그만,<br><em>룰렛</em>에게 맡겨요</h1>
+    <p>카테고리를 고르고 돌리면 오늘의 메뉴가 정해집니다.</p>
+  </section>
+
+  <nav class="chips" id="chips" aria-label="카테고리 필터"></nav>
+
+  <main class="grid">
+    <section class="card stage">
+      <div class="wheel-box">
+        <svg class="pointer" id="pointer" viewBox="0 -4 40 56" aria-hidden="true">
+          <path d="M20 51 L4 21 A18 18 0 1 1 36 21 Z" fill="#2E2118"/>
+          <circle cx="20" cy="15" r="6" fill="#FFB35C"/>
+        </svg>
+        <canvas id="wheel" role="img" aria-label="메뉴 룰렛"></canvas>
+        <button class="hub" id="hubBtn" aria-label="룰렛 돌리기">GO!</button>
+      </div>
+      <button class="spin-btn" id="spinBtn">룰렛 돌리기</button>
+      <div class="sub-actions">
+        <button class="link" id="shuffleBtn">🔀 후보 새로 뽑기</button>
+      </div>
+      <div class="status" id="status" aria-live="polite"></div>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <label class="switch">
+          <span><b>중복 방지</b><small>최근 당첨된 15개 메뉴는 빼고 뽑아요</small></span>
+          <input type="checkbox" id="noRepeat">
+        </label>
+      </section>
+
+      <section class="card">
+        <h2>최근 당첨 기록 <button class="link" id="clearBtn">기록 비우기</button></h2>
+        <ul class="history" id="history"></ul>
+      </section>
+
+      <section class="card">
+        <h2>메뉴 관리 <button class="link" id="restoreBtn">전부 다시 포함</button></h2>
+        <form id="addForm">
+          <input type="text" id="addInput" maxlength="14" placeholder="나만의 메뉴 추가" aria-label="추가할 메뉴 이름">
+          <button class="add" type="submit">추가</button>
+        </form>
+        <p class="hint">메뉴를 누르면 룰렛에서 빼거나 다시 넣을 수 있어요.</p>
+        <div class="menu-list" id="menuList"></div>
+      </section>
+    </aside>
+  </main>
+  <footer>Space 키로도 돌릴 수 있어요 · 기록은 이 브라우저에만 저장됩니다</footer>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="rName" hidden>
+  <div class="result">
+    <div class="emoji" id="rEmoji" aria-hidden="true"></div>
+    <span class="badge" id="rCat"></span>
+    <h3 id="rName"></h3>
+    <p id="rDesc"></p>
+    <button class="spin-btn" id="decideBtn">이걸로 결정! 🎉</button>
+    <div class="row">
+      <button class="ghost" id="againBtn">🔄 다시 돌리기</button>
+      <button class="ghost" id="excludeBtn">🙅 이 메뉴 빼기</button>
+    </div>
+    <div class="row" style="grid-template-columns:1fr">
+      <a class="ghost" id="mapLink" target="_blank" rel="noopener">📍 네이버 지도에서 찾아보기</a>
+    </div>
+  </div>
+</div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- 데이터 ---------- */
+const CATEGORIES = ['한식','중식','일식','양식','분식','아시안','패스트푸드','야식'];
+const CUSTOM = '나만의 메뉴';
+
+// 형식: 이모지|이름|한 줄 설명
+const RAW = {
+  '한식':['🍲|김치찌개|칼칼한 국물에 밥 한 공기 뚝딱','🥘|된장찌개|구수하고 든든한 집밥의 정석','🍚|비빔밥|채소 듬뿍, 고추장 한 숟갈','🥓|삼겹살|노릇하게 구워 쌈 한 입','🍖|제육볶음|매콤달콤 밥도둑','🥩|불고기|누구나 좋아하는 달달한 감칠맛','🍜|냉면|속까지 시원해지는 한 그릇','🥣|순두부찌개|보글보글 부드럽고 얼큰하게','🍲|국밥|뜨끈하게 속을 채우는 든든함','🍗|삼계탕|기운이 필요한 날의 보양식','🍜|칼국수|쫄깃한 면발과 깊은 국물','🐙|낙지볶음|스트레스 날리는 화끈한 매운맛'],
+  '중식':['🍜|짜장면|고민될 땐 역시 클래식','🌶️|짬뽕|해물 가득 얼큰한 국물','🍖|탕수육|바삭한 튀김에 새콤달콤 소스','🍛|마파두부덮밥|얼얼하고 부드러운 덮밥','🍚|볶음밥|고슬고슬 불맛 가득','🍲|마라탕|내 취향대로 골라 담는 얼얼함','🥘|마라샹궈|국물 없이 진하게 볶은 마라','🥟|딤섬|한입에 퍼지는 육즙','🍤|깐풍기|매콤새콤 바삭한 닭요리','🍢|양꼬치|쯔란 향 솔솔'],
+  '일식':['🍣|초밥|신선한 한 점의 행복','🍜|라멘|진한 육수와 반숙 달걀','🍱|돈카츠|겉은 바삭, 속은 촉촉','🍲|우동|통통한 면발과 따뜻한 국물','🍛|일본식 카레|깊고 진한 풍미','🍚|규동|달큰한 소고기를 밥 위에 듬뿍','🐟|사케동|부드러운 연어 덮밥','🍤|텐동|바삭한 튀김이 올라간 덮밥','🥢|소바|담백하고 개운한 메밀면','🐙|타코야키|동글동글 따끈한 간식'],
+  '양식':['🍝|토마토 파스타|산뜻하고 실패 없는 선택','🍝|크림 파스타|꾸덕하고 고소하게','🧄|알리오 올리오|마늘 향 가득 깔끔한 맛','🍕|피자|치즈가 쭉 늘어나는 순간','🥩|스테이크|특별한 날엔 칼질','🍄|리소토|부드럽게 감기는 한 그릇','🥗|샐러드|가볍고 상큼하게','🍳|오므라이스|폭신한 달걀 이불','🥪|샌드위치|간편하지만 알차게','🍲|감바스|올리브유에 빵을 푹'],
+  '분식':['🌶️|떡볶이|언제 먹어도 옳은 매콤달콤','🍙|김밥|한 줄에 담긴 든든함','🍜|라면|3분이면 완성되는 확실한 행복','🌭|순대|쫀득하게 소금 콕','🍤|모둠튀김|떡볶이 국물에 찍어서','🍢|어묵탕|따끈한 국물 한 컵','🍜|쫄면|새콤매콤 쫄깃쫄깃','🥟|만두|찐만두도 군만두도 좋아','🍙|주먹밥|조물조물 간단한 한 끼','🍜|잔치국수|후루룩 담백하게'],
+  '아시안':['🍜|쌀국수|맑고 깊은 국물에 고수 솔솔','🍤|팟타이|새콤달콤 태국식 볶음면','🍛|인도 커리|난에 듬뿍 찍어서','🥖|반미|바삭한 바게트 속 가득한 속재료','🥗|분짜|숯불 향 고기와 새콤한 소스','🍚|나시고렝|달걀 프라이를 얹은 볶음밥','🍲|똠얌꿍|새콤하고 매콤한 이국의 맛','🌯|월남쌈|신선한 채소를 돌돌','🍛|푸팟퐁커리|부드러운 게살 커리'],
+  '패스트푸드':['🍔|햄버거|두툼한 패티 한 입','🍗|치킨버거|바삭한 닭다리살의 매력','🌮|타코|한 손에 쏙 멕시칸','🌯|부리토|꽉 채운 든든함','🌭|핫도그|바삭 달콤 간편하게','🍟|감자튀김 세트|짭짤함이 당기는 날','🥙|케밥|고기와 채소를 한 번에','🥪|토스트|달콤 짭짤한 길거리 맛'],
+  '야식':['🍗|치킨|오늘 밤의 주인공','🦶|족발|쫀득쫀득 콜라겐','🥬|보쌈|부드러운 고기에 김치 척','🐔|닭발|화끈하게 매운 밤','🍲|곱창전골|얼큰하고 고소한 국물','🔥|곱창구이|노릇노릇 고소함 폭발','🥞|파전|비 오는 날엔 더더욱','🍢|닭꼬치|단짠 소스 듬뿍','🐚|골뱅이무침|소면과 함께 새콤하게']
+};
+
+const BASE = Object.entries(RAW).flatMap(([cat, list]) => list.map(s => {
+  const [emoji, name, desc] = s.split('|');
+  return { id: cat + ':' + name, emoji, name, desc, cat };
+}));
+
+/* ---------- 저장소 (사용할 수 없는 환경에서도 동작) ---------- */
+const KEY = 'menu-roulette-v1';
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+}
+const saved = load();
+const state = {
+  cats: new Set(Array.isArray(saved.cats) ? saved.cats : []),   // 비어 있으면 전체
+  excluded: new Set(Array.isArray(saved.excluded) ? saved.excluded : []),
+  custom: Array.isArray(saved.custom) ? saved.custom : [],
+  history: Array.isArray(saved.history) ? saved.history : [],
+  noRepeat: saved.noRepeat !== false,
+  sound: saved.sound !== false,
+  segments: [],
+  rotation: 0,
+  spinning: false,
+  winner: null
+};
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      cats:[...state.cats], excluded:[...state.excluded], custom:state.custom,
+      history:state.history, noRepeat:state.noRepeat, sound:state.sound
+    }));
+  } catch { /* 저장 불가 시 현재 화면에서만 유지 */ }
+}
+
+/* ---------- 유틸 ---------- */
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const MAX_SEGMENTS = 12;
+const HISTORY_LIMIT = 15;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function random() {
+  if (window.crypto && crypto.getRandomValues) {
+    return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  }
+  return Math.random();
+}
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const allMenus = () => BASE.concat(state.custom);
+const inCategory = m => state.cats.size === 0 || state.cats.has(m.cat);
+function pool() {
+  const recent = new Set(state.noRepeat ? state.history.map(h => h.id) : []);
+  return allMenus().filter(m => inCategory(m) && !state.excluded.has(m.id) && !recent.has(m.id));
+}
+
+/* 룰렛 칸 갱신. fresh=false면 유효한 기존 후보는 자리를 유지 */
+function refreshSegments(fresh) {
+  const available = pool();
+  const ids = new Set(available.map(m => m.id));
+  const keep = fresh ? [] : state.segments.filter(m => ids.has(m.id));
+  const kept = new Set(keep.map(m => m.id));
+  const extra = shuffle(available.filter(m => !kept.has(m.id)));
+  const size = Math.min(MAX_SEGMENTS, available.length);
+  const next = keep.slice(0, size);
+  while (next.length < size) next.push(extra.pop());
+  state.segments = next;
+  drawWheel();
+  updateControls();
+}
+
+function updateControls() {
+  const total = pool().length;
+  const disabled = state.spinning || total === 0;
+  $('spinBtn').disabled = $('hubBtn').disabled = disabled;
+  $('shuffleBtn').disabled = state.spinning || total <= MAX_SEGMENTS;
+  $('shuffleBtn').hidden = total <= MAX_SEGMENTS;
+  $('spinBtn').textContent = state.spinning ? '두근두근…' : '룰렛 돌리기';
+  $('status').textContent = total === 0
+    ? '뽑을 메뉴가 없어요. 카테고리를 바꾸거나 기록을 비워 주세요.'
+    : total > MAX_SEGMENTS
+      ? `후보 ${total}개 중 ${MAX_SEGMENTS}개를 룰렛에 올렸어요.`
+      : `후보 ${total}개가 룰렛에 올라가 있어요.`;
+}
+
+/* ---------- 룰렛 그리기 ---------- */
+const wheel = $('wheel');
+const ctx = wheel.getContext('2d');
+const COLORS = ['#FF7A1A','#FFF3E0','#FFB35C','#FFE0BC'];
+
+function sizeWheel() {
+  const css = wheel.clientWidth;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  wheel.width = wheel.height = Math.round(css * dpr);
+  drawWheel();
+}
+
+function drawWheel() {
+  const size = wheel.width;
+  if (!size) return;
+  const c = size / 2, R = c - 2, rim = size * .035, r = R - rim;
+  ctx.clearRect(0, 0, size, size);
+
+  ctx.beginPath(); ctx.arc(c, c, R, 0, TAU);
+  ctx.fillStyle = '#2E2118'; ctx.fill();
+
+  ctx.save();
+  ctx.translate(c, c);
+  ctx.rotate(state.rotation);
+  const n = state.segments.length;
+  if (!n) {
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU);
+    ctx.fillStyle = '#EFE5D8'; ctx.fill();
+  }
+  const arc = TAU / (n || 1);
+  state.segments.forEach((m, i) => {
+    const start = -Math.PI / 2 + i * arc;
+    // 홀수 칸일 때 첫 칸과 끝 칸의 색이 겹치지 않도록 처리
+    const color = (i === n - 1 && n % COLORS.length === 1) ? COLORS[2] : COLORS[i % COLORS.length];
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, start, start + arc); ctx.closePath();
+    ctx.fillStyle = color; ctx.fill();
+    if (n > 1) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = size * .004; ctx.stroke(); }
+
+    ctx.save();
+    ctx.rotate(start + arc / 2);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#2E2118';
+    const font = size * (n > 9 ? .032 : .038);
+    ctx.font = `800 ${font}px "Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
+    ctx.fillText(`${m.name} ${m.emoji}`, r * .93, 0, r * .62);
+    ctx.restore();
+  });
+  ctx.restore();
+
+  // 테두리 전구
+  for (let i = 0; i < 24; i++) {
+    const a = i / 24 * TAU;
+    ctx.beginPath();
+    ctx.arc(c + Math.cos(a) * (R - rim / 2), c + Math.sin(a) * (R - rim / 2), rim * .24, 0, TAU);
+    const lit = state.spinning ? (i + Math.floor(performance.now() / 120)) % 2 : i % 2;
+    ctx.fillStyle = lit ? '#FFD27A' : '#FFFDF9';
+    ctx.fill();
+  }
+}
+
+/* ---------- 효과음 (Web Audio) ---------- */
+let audio = null;
+function tone(freq, duration, delay = 0, volume = .06) {
+  if (!state.sound) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const osc = audio.createOscillator(), gain = audio.createGain();
+    const t = audio.currentTime + delay;
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(.001, t + duration);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t); osc.stop(t + duration);
+  } catch { /* 오디오 미지원 환경 */ }
+}
+
+/* ---------- 회전 ---------- */
+function spin() {
+  if (state.spinning || !$('overlay').hidden) return;
+  refreshSegments(false);
+  const n = state.segments.length;
+  if (!n) return;
+
+  // 당첨 칸을 먼저 균등 확률로 정한 뒤, 그 위치에서 멈추도록 각도를 계산
+  const index = Math.floor(random() * n);
+  const arc = TAU / n;
+  const offset = (index + .15 + random() * .7) * arc;
+  const from = state.rotation;
+  const target = ((-offset % TAU) + TAU) % TAU;
+  const delta = ((target - from) % TAU + TAU) % TAU;
+  const turns = reduceMotion ? 1 : 6 + Math.floor(random() * 3);
+  const to = from + delta + turns * TAU;
+  const duration = reduceMotion ? 600 : 4800 + random() * 1200;
+  const windup = reduceMotion ? 0 : 350;
+  const back = reduceMotion ? 0 : .25;
+
+  state.spinning = true;
+  state.winner = state.segments[index];
+  setLocked(true);
+  updateControls();
+  $('status').textContent = '룰렛이 돌아가는 중이에요…';
+
+  const start = performance.now();
+  let lastTick = Math.floor(from / arc);
+  let kick = 0;
+
+  function frame(now) {
+    const t = now - start;
+    if (t < windup) {
+      const p = t / windup;
+      state.rotation = from - back * Math.sin(p * Math.PI / 2);  // 살짝 뒤로 당기기
+    } else {
+      const p = Math.min((t - windup) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 4);
+      state.rotation = (from - back) + (to - from + back) * eased;
+    }
+    const tick = Math.floor(state.rotation / arc);
+    if (tick !== lastTick) {
+      lastTick = tick;
+      kick = -22;
+      tone(900, .04);
+    }
+    kick *= .82;
+    $('pointer').style.transform = `rotate(${kick}deg)`;
+    drawWheel();
+
+    if (t < windup + duration) requestAnimationFrame(frame);
+    else finish(to);
+  }
+  requestAnimationFrame(frame);
+}
+
+function finish(to) {
+  state.rotation = to % TAU;
+  $('pointer').style.transform = '';
+  drawWheel();
+
+  const m = state.winner;
+  state.history = [{ id:m.id, name:m.name, emoji:m.emoji, at:Date.now() }, ...state.history.filter(h => h.id !== m.id)].slice(0, HISTORY_LIMIT);
+  save();
+  renderHistory();
+  $('status').textContent = `당첨: ${m.name}`;
+  setTimeout(() => {
+    state.spinning = false;
+    setLocked(false);
+    showResult(m);
+  }, 350);
+}
+
+function setLocked(locked) {
+  document.querySelectorAll('#chips button, .side button, .side input').forEach(n => n.disabled = locked);
+}
+
+/* ---------- 결과창 ---------- */
+function showResult(m) {
+  $('rEmoji').textContent = m.emoji;
+  $('rCat').textContent = m.cat;
+  $('rName').textContent = m.name;
+  $('rDesc').textContent = m.desc;
+  $('mapLink').href = 'https://map.naver.com/p/search/' + encodeURIComponent(m.name + ' 맛집');
+  $('overlay').hidden = false;
+  $('app').inert = true;
+  $('decideBtn').focus();
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, i * .1, .09));
+  confetti(90);
+}
+function closeResult() {
+  if ($('overlay').hidden) return;
+  $('overlay').hidden = true;
+  $('app').inert = false;
+  refreshSegments(false);
+  $('spinBtn').focus({ preventScroll:true });
+}
+
+/* ---------- 색종이 ---------- */
+const fx = $('confetti'), fxCtx = fx.getContext('2d');
+let pieces = [], fxRunning = false;
+function confetti(count) {
+  if (reduceMotion) return;
+  fx.width = window.innerWidth; fx.height = window.innerHeight;
+  const colors = ['#FF7A1A','#FFB35C','#FF4D6D','#FFD60A','#2EC4B6'];
+  for (let i = 0; i < count; i++) {
+    pieces.push({
+      x: fx.width / 2, y: fx.height * .4,
+      vx: (random() - .5) * 15, vy: -random() * 13 - 3,
+      size: 5 + random() * 7, angle: random() * TAU, spin: (random() - .5) * .35,
+      color: colors[i % colors.length]
+    });
+  }
+  if (!fxRunning) { fxRunning = true; requestAnimationFrame(drawConfetti); }
+}
+function drawConfetti() {
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  pieces = pieces.filter(p => p.y < fx.height + 20);
+  pieces.forEach(p => {
+    p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.angle += p.spin;
+    fxCtx.save();
+    fxCtx.translate(p.x, p.y); fxCtx.rotate(p.angle);
+    fxCtx.fillStyle = p.color;
+    fxCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    fxCtx.restore();
+  });
+  if (pieces.length) requestAnimationFrame(drawConfetti);
+  else fxRunning = false;
+}
+
+/* ---------- 화면 렌더링 ---------- */
+function renderChips() {
+  const box = $('chips');
+  const menus = allMenus();
+  const cats = ['전체', ...CATEGORIES, ...(state.custom.length ? [CUSTOM] : [])];
+  const scroll = box.scrollLeft;
+  box.replaceChildren(...cats.map(cat => {
+    const b = el('button', 'chip', cat);
+    const count = cat === '전체' ? menus.length : menus.filter(m => m.cat === cat).length;
+    b.append(el('small', '', count));
+    b.type = 'button';
+    b.dataset.cat = cat;
+    b.setAttribute('aria-pressed', cat === '전체' ? state.cats.size === 0 : state.cats.has(cat));
+    b.onclick = () => {
+      if (cat === '전체') state.cats.clear();
+      else state.cats.has(cat) ? state.cats.delete(cat) : state.cats.add(cat);
+      save(); renderChips(); renderMenuList(); refreshSegments(true);
+      box.querySelector(`[data-cat="${cat}"]`).focus({ preventScroll:true });
+    };
+    return b;
+  }));
+  box.scrollLeft = scroll;
+}
+
+function renderMenuList() {
+  $('menuList').replaceChildren(...allMenus().filter(inCategory).map(m => {
+    const off = state.excluded.has(m.id);
+    const item = el('span', 'item' + (off ? ' off' : ''));
+    item.dataset.id = m.id;
+    const toggle = el('button', 'toggle', `${m.emoji} ${m.name}`);
+    toggle.type = 'button';
+    toggle.setAttribute('aria-pressed', !off);
+    toggle.onclick = () => {
+      off ? state.excluded.delete(m.id) : state.excluded.add(m.id);
+      const top = $('menuList').scrollTop;
+      save(); renderMenuList(); refreshSegments(false);
+      $('menuList').scrollTop = top;
+      [...$('menuList').children].find(n => n.dataset.id === m.id)?.firstChild.focus({ preventScroll:true });
+    };
+    item.append(toggle);
+    if (m.cat === CUSTOM) {
+      const del = el('button', 'del', '✕');
+      del.type = 'button';
+      del.setAttribute('aria-label', m.name + ' 삭제');
+      del.onclick = () => {
+        state.custom = state.custom.filter(x => x.id !== m.id);
+        state.history = state.history.filter(x => x.id !== m.id);
+        state.excluded.delete(m.id);
+        if (!state.custom.length) state.cats.delete(CUSTOM);
+        save(); renderAll(false);
+      };
+      item.append(del);
+    }
+    return item;
+  }));
+}
+
+function renderHistory() {
+  const list = $('history');
+  if (!state.history.length) {
+    list.replaceChildren(el('li', 'empty', '아직 기록이 없어요. 첫 메뉴를 뽑아 보세요!'));
+    return;
+  }
+  list.replaceChildren(...state.history.map(h => {
+    const li = el('li');
+    const time = new Date(h.at).toLocaleString('ko-KR', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' });
+    li.append(el('span', '', h.emoji), el('span', 'name', h.name), el('time', '', time));
+    return li;
+  }));
+}
+
+function renderSound() {
+  $('soundBtn').textContent = state.sound ? '🔊 소리 켬' : '🔇 소리 끔';
+  $('soundBtn').setAttribute('aria-pressed', state.sound);
+}
+
+function renderAll(fresh) {
+  renderChips(); renderMenuList(); renderHistory(); renderSound();
+  refreshSegments(fresh);
+}
+
+/* ---------- 이벤트 ---------- */
+$('spinBtn').onclick = spin;
+$('hubBtn').onclick = spin;
+$('shuffleBtn').onclick = () => refreshSegments(true);
+$('soundBtn').onclick = () => { state.sound = !state.sound; save(); renderSound(); };
+$('noRepeat').onchange = e => { state.noRepeat = e.target.checked; save(); refreshSegments(false); };
+$('clearBtn').onclick = () => { state.history = []; save(); renderHistory(); refreshSegments(false); };
+$('restoreBtn').onclick = () => { state.excluded.clear(); save(); renderMenuList(); refreshSegments(false); };
+
+$('addForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('addInput').value.trim().replace(/\s+/g, ' ');
+  if (!name) return;
+  if (allMenus().some(m => m.name === name)) {
+    $('addInput').setCustomValidity('이미 있는 메뉴예요.');
+    $('addInput').reportValidity();
+    return;
+  }
+  const menu = { id:CUSTOM + ':' + name, name, emoji:'⭐', desc:'직접 추가한 나만의 메뉴', cat:CUSTOM };
+  state.custom.push(menu);
+  if (state.cats.size) state.cats.add(CUSTOM);
+  $('addInput').value = '';
+  save();
+  renderChips(); renderMenuList();
+  // 새 메뉴가 룰렛에 바로 보이도록 맨 앞에 배치
+  state.segments = [menu, ...state.segments].slice(0, MAX_SEGMENTS);
+  refreshSegments(false);
+};
+$('addInput').oninput = e => e.target.setCustomValidity('');
+
+$('decideBtn').onclick = () => {
+  const name = state.winner.name;
+  closeResult();
+  confetti(150);
+  $('status').textContent = `오늘의 메뉴는 ${name}! 맛있게 드세요 😋`;
+};
+$('againBtn').onclick = () => { closeResult(); spin(); };
+$('excludeBtn').onclick = () => {
+  const m = state.winner;
+  state.excluded.add(m.id);
+  state.history = state.history.filter(h => h.id !== m.id);
+  save(); renderHistory(); renderMenuList(); closeResult();
+  $('status').textContent = `룰렛에서 뺐어요: ${m.name}`;
+};
+$('overlay').onclick = e => { if (e.target === $('overlay')) closeResult(); };
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeResult();
+  if (e.code === 'Space' && !e.repeat && document.activeElement === document.body) {
+    e.preventDefault();
+    spin();
+  }
+});
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(sizeWheel, 120);
+});
+
+/* ---------- 시작 ---------- */
+$('noRepeat').checked = state.noRepeat;
+renderAll(true);
+sizeWheel();
+})();
+</script>
+</body>
+</html>
